@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Clarity — Think in Chains</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700&family=Syne+Mono&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+<script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0e0e10;--bg2:#161618;--bg3:#1e1e21;
+  --border:#2a2a2e;--border2:#383840;
+  --text:#eae8e3;--muted:#6b6b72;--dim:#3a3a40;
+  --blue:#5b9cf6;--blue-bg:#0d1f3c;--blue-border:#1a3a6e;
+  --amber:#f0a832;--amber-bg:#2a1e08;--amber-border:#5a3a10;
+  --jade:#3ecfaa;--jade-bg:#0a2a22;--jade-border:#166650;
+  --font:'Syne',sans-serif;--mono:'Syne Mono',monospace;
+}
+html,body{height:100%;background:var(--bg);color:var(--text)}
+body{font-family:var(--font);overflow:hidden}
+::-webkit-scrollbar{width:3px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--dim);border-radius:2px}
+#root{height:100vh;display:flex;flex-direction:column}
+
+/* Layout */
+.shell{display:flex;height:100vh;overflow:hidden}
+
+/* Sidebar */
+.side{width:230px;min-width:230px;background:var(--bg2);border-right:1px solid var(--border);display:flex;flex-direction:column}
+.side-head{padding:22px 18px 16px;border-bottom:1px solid var(--border)}
+.wordmark{font-size:20px;font-weight:700;letter-spacing:-1px;color:var(--text)}
+.wordmark span{color:var(--jade)}
+.tagline{font-size:10px;color:var(--muted);letter-spacing:2.5px;text-transform:uppercase;margin-top:3px;font-family:var(--mono)}
+.side-list{flex:1;overflow-y:auto;padding:8px}
+.case-row{padding:10px 11px;border-radius:7px;cursor:pointer;margin-bottom:2px;border:1px solid transparent;transition:.15s all}
+.case-row:hover{background:var(--bg3)}
+.case-row.on{background:var(--bg3);border-color:var(--border)}
+.case-name{font-size:12.5px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--text)}
+.case-pips{display:flex;gap:5px;margin-top:7px;align-items:center}
+.pip{width:7px;height:7px;border-radius:50%;background:var(--dim);flex-shrink:0;transition:.2s all}
+.pip.q{background:var(--blue)}
+.pip.a{background:var(--amber)}
+.pip.c{background:var(--jade)}
+.pip-label{font-size:9px;color:var(--muted);letter-spacing:1px;font-family:var(--mono)}
+.side-foot{padding:10px 8px;border-top:1px solid var(--border)}
+.btn-add{width:100%;padding:9px 12px;background:transparent;border:1px dashed var(--border2);border-radius:7px;color:var(--muted);font-family:var(--font);font-size:12px;font-weight:500;cursor:pointer;transition:.15s all;letter-spacing:.3px}
+.btn-add:hover{border-color:var(--jade);color:var(--jade)}
+
+/* Main panel */
+.main{flex:1;display:flex;flex-direction:column;overflow:hidden;background:var(--bg)}
+
+/* Chain nav */
+.chain{padding:0 32px;height:70px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:0;flex-shrink:0}
+.step-btn{display:flex;align-items:center;gap:10px;padding:8px 14px;border-radius:9px;cursor:pointer;border:1px solid transparent;transition:.15s all;min-width:0;user-select:none}
+.step-btn:hover{background:var(--bg2)}
+.step-btn.active{background:var(--bg2);border-color:var(--border)}
+.step-icon{width:34px;height:34px;border-radius:50%;border:1.5px solid var(--dim);display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700;flex-shrink:0;font-family:var(--mono);transition:.2s all}
+.step-btn[data-s="q"] .step-icon{border-color:var(--blue);color:var(--blue)}
+.step-btn[data-s="a"] .step-icon{border-color:var(--amber);color:var(--amber)}
+.step-btn[data-s="c"] .step-icon{border-color:var(--jade);color:var(--jade)}
+.step-btn[data-s="q"].active .step-icon{background:var(--blue-bg)}
+.step-btn[data-s="a"].active .step-icon{background:var(--amber-bg)}
+.step-btn[data-s="c"].active .step-icon{background:var(--jade-bg)}
+.step-meta{display:flex;flex-direction:column}
+.step-name{font-size:11px;letter-spacing:1.8px;text-transform:uppercase;font-weight:600;color:var(--muted);transition:.15s}
+.step-btn[data-s="q"].active .step-name,.step-btn[data-s="q"]:hover .step-name{color:var(--blue)}
+.step-btn[data-s="a"].active .step-name,.step-btn[data-s="a"]:hover .step-name{color:var(--amber)}
+.step-btn[data-s="c"].active .step-name,.step-btn[data-s="c"]:hover .step-name{color:var(--jade)}
+.step-num{font-size:10px;color:var(--dim);font-family:var(--mono);margin-top:2px}
+.connector{flex:1;max-width:48px;height:1px;background:var(--border);position:relative;margin:0 2px}
+.connector::after{content:'';position:absolute;right:-3px;top:50%;transform:translateY(-50%);width:5px;height:5px;border-top:1px solid var(--border);border-right:1px solid var(--border);transform:translateY(-50%) rotate(45deg)}
+
+/* Editor */
+.editor{flex:1;display:flex;flex-direction:column;overflow:hidden}
+.editor-scroll{flex:1;overflow-y:auto;padding:36px 48px 24px}
+.title-row{display:flex;align-items:flex-start;gap:12px;margin-bottom:6px}
+.title-in{font-family:var(--font);font-size:26px;font-weight:700;background:transparent;border:none;color:var(--text);outline:none;width:100%;letter-spacing:-0.8px;line-height:1.2}
+.title-in::placeholder{color:var(--dim)}
+.meta-row{display:flex;align-items:center;gap:14px;margin-bottom:32px;padding-bottom:20px;border-bottom:1px solid var(--border)}
+.meta-date{font-size:10px;color:var(--dim);letter-spacing:1px;font-family:var(--mono);text-transform:uppercase}
+.save-pill{display:flex;align-items:center;gap:5px;font-size:10px;font-family:var(--mono);color:var(--muted);letter-spacing:.5px}
+.s-dot{width:5px;height:5px;border-radius:50%;background:var(--jade);flex-shrink:0}
+.s-dot.blink{background:var(--amber);animation:blink .7s infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.2}}
+.step-header{margin-bottom:16px}
+.step-tag{display:inline-flex;align-items:center;gap:8px;font-size:10px;font-weight:600;letter-spacing:2px;text-transform:uppercase;font-family:var(--mono);padding:5px 10px;border-radius:5px}
+.step-tag.q{color:var(--blue);background:var(--blue-bg);border:1px solid var(--blue-border)}
+.step-tag.a{color:var(--amber);background:var(--amber-bg);border:1px solid var(--amber-border)}
+.step-tag.c{color:var(--jade);background:var(--jade-bg);border:1px solid var(--jade-border)}
+.step-hint{font-size:12px;color:var(--muted);margin-top:8px;line-height:1.6}
+.step-hint strong{color:var(--text);font-weight:500}
+.writing-area{width:100%;min-height:280px;background:transparent;border:none;outline:none;color:var(--text);font-family:var(--mono);font-size:14px;line-height:1.9;resize:none;margin-top:20px}
+.writing-area::placeholder{color:var(--dim)}
+
+/* Preview chain (when done) */
+.chain-preview{display:flex;gap:0;margin-top:24px;padding:20px 0;border-top:1px solid var(--border)}
+.preview-block{flex:1;padding:12px 16px;border-radius:8px;font-size:11px;font-family:var(--mono);line-height:1.6;color:var(--muted);border:1px solid var(--border);position:relative;overflow:hidden;cursor:pointer;transition:.15s all}
+.preview-block:hover{border-color:var(--border2)}
+.preview-block::before{content:'';position:absolute;left:0;top:0;bottom:0;width:2px}
+.preview-block.q::before{background:var(--blue)}
+.preview-block.a::before{background:var(--amber)}
+.preview-block.c::before{background:var(--jade)}
+.preview-label{font-size:9px;letter-spacing:2px;text-transform:uppercase;margin-bottom:6px;font-weight:600}
+.preview-block.q .preview-label{color:var(--blue)}
+.preview-block.a .preview-label{color:var(--amber)}
+.preview-block.c .preview-label{color:var(--jade)}
+.preview-text{color:var(--text);font-size:11px;line-height:1.5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:.7}
+.preview-empty{color:var(--dim);font-style:italic}
+.preview-arrow{width:24px;display:flex;align-items:center;justify-content:center;color:var(--dim);font-size:12px;flex-shrink:0}
+
+/* Bottom nav */
+.bot-nav{padding:14px 48px;border-top:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;flex-shrink:0}
+.btn-ghost{display:flex;align-items:center;gap:7px;padding:7px 16px;border:1px solid var(--border);border-radius:7px;background:transparent;color:var(--muted);font-family:var(--font);font-size:12px;font-weight:500;cursor:pointer;transition:.15s all;letter-spacing:.2px}
+.btn-ghost:hover{border-color:var(--border2);color:var(--text)}
+.btn-step{border-radius:7px;padding:8px 18px;font-family:var(--font);font-size:12px;font-weight:600;cursor:pointer;transition:.15s all;display:flex;align-items:center;gap:7px;letter-spacing:.3px}
+.btn-step.q{background:var(--blue-bg);border:1px solid var(--blue-border);color:var(--blue)}
+.btn-step.q:hover{background:#142e5a;border-color:var(--blue)}
+.btn-step.a{background:var(--amber-bg);border:1px solid var(--amber-border);color:var(--amber)}
+.btn-step.a:hover{background:#3a2910;border-color:var(--amber)}
+.btn-step.c{background:var(--jade-bg);border:1px solid var(--jade-border);color:var(--jade)}
+.btn-step.c:hover{background:#0d3a2e;border-color:var(--jade)}
+.btn-done{background:var(--bg3);border:1px solid var(--border2);color:var(--text);border-radius:7px;padding:8px 18px;font-family:var(--font);font-size:12px;font-weight:600;cursor:pointer;transition:.15s}
+.btn-done:hover{background:var(--jade-bg);border-color:var(--jade);color:var(--jade)}
+.char-ct{font-size:10px;color:var(--dim);font-family:var(--mono)}
+
+/* Splash (empty) */
+.splash{flex:1;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:16px}
+.splash-title{font-size:28px;font-weight:700;color:var(--dim);letter-spacing:-1px}
+.splash-sub{font-size:13px;color:var(--muted)}
+
+/* Loading */
+.loading{display:flex;align-items:center;justify-content:center;height:100vh;font-family:var(--mono);font-size:11px;color:var(--dim);letter-spacing:3px}
+
+/* Del confirm */
+.del-confirm{background:var(--bg3);border:1px solid var(--border2);border-radius:8px;padding:16px 20px;margin-top:16px}
+.del-text{font-size:12px;color:var(--muted);margin-bottom:12px;line-height:1.6}
+.del-btns{display:flex;gap:8px}
+.del-yes{padding:6px 14px;border:1px solid #5a1a1a;background:#2a0a0a;color:#f06060;border-radius:6px;font-size:11px;font-family:var(--font);cursor:pointer;font-weight:500;transition:.15s}
+.del-yes:hover{background:#3a0f0f;border-color:#f06060}
+.del-no{padding:6px 14px;border:1px solid var(--border);background:transparent;color:var(--muted);border-radius:6px;font-size:11px;font-family:var(--font);cursor:pointer;font-weight:500;transition:.15s}
+.del-no:hover{border-color:var(--border2);color:var(--text)}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const { useState, useEffect, useRef, useCallback } = React;
+
+/* Storage: window.storage (Claude) → localStorage fallback */
+const store = {
+  async get(k){
+    try{if(window.storage){const r=await window.storage.get(k);return r?r.value:null}}catch{}
+    try{return localStorage.getItem(k)}catch{}
+    return null;
+  },
+  async set(k,v){
+    try{if(window.storage){await window.storage.set(k,v);return}}catch{}
+    try{localStorage.setItem(k,v)}catch{}
+  }
+};
+
+const STEPS = [
+  {
+    id:'question', key:'q', icon:'Q', label:'Question',
+    hint:<>What is the <strong>question or situation</strong> you need to think through? Be specific. The cleaner the question, the sharper the thinking.</>,
+    placeholder:'State the question or situation clearly. What are you actually trying to figure out?\n\nExample: "Should I accept the job offer in Berlin, or stay in my current role?"\n\nWrite freely — you can refine it later.'
+  },
+  {
+    id:'argument', key:'a', icon:'A', label:'Argument',
+    hint:<>Now <strong>unpack it</strong>. What are the angles, tensions, pros, cons, unknowns? Think out loud.</>,
+    placeholder:'Break it down. What factors matter? What pulls in each direction?\n\nConsider:\n— What do you already know?\n— What are you uncertain about?\n— What assumptions are you making?\n— Who or what is affected?\n\nWrite as much or as little as you need.'
+  },
+  {
+    id:'conclusion', key:'c', icon:'C', label:'Conclusion',
+    hint:<>What is your <strong>answer, verdict, or next step</strong>? Even a provisional conclusion beats none.</>,
+    placeholder:'So — what do you think?\n\nYou don\'t have to be 100% certain. A good conclusion can include:\n— Your best current answer\n— Key conditions or caveats\n— What you\'d need to change your mind\n— Your next action'
+  }
+];
+
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,7)}
+function mkCase(title='Untitled'){return{id:uid(),title,question:'',argument:'',conclusion:'',created:Date.now(),updated:Date.now()}}
+function fmt(ts){return new Date(ts).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'})}
+function completion(c){const s=[];if(c.question.trim())s.push('q');if(c.argument.trim())s.push('a');if(c.conclusion.trim())s.push('c');return s}
+
+function App(){
+  const [cases,setCases]=useState(null);
+  const [aid,setAid]=useState(null);
+  const [step,setStep]=useState('question');
+  const [saving,setSaving]=useState(false);
+  const [delMode,setDelMode]=useState(false);
+  const timer=useRef(null);
+
+  useEffect(()=>{
+    (async()=>{
+      const cj=await store.get('clarity:v2:cases');
+      const av=await store.get('clarity:v2:active');
+      let loaded=cj?JSON.parse(cj):[];
+      if(!loaded.length){const f=mkCase('My First Question');loaded=[f];}
+      setCases(loaded);
+      setAid(av&&loaded.find(c=>c.id===av)?av:loaded[0].id);
+    })();
+  },[]);
+
+  const persist=useCallback((nc,na)=>{
+    setSaving(true);
+    if(timer.current)clearTimeout(timer.current);
+    timer.current=setTimeout(async()=>{
+      await store.set('clarity:v2:cases',JSON.stringify(nc));
+      await store.set('clarity:v2:active',na);
+      setSaving(false);
+    },500);
+  },[]);
+
+  const update=useCallback((patch)=>{
+    if(!cases||!aid)return;
+    const nc=cases.map(c=>c.id===aid?{...c,...patch,updated:Date.now()}:c);
+    setCases(nc);persist(nc,aid);
+  },[cases,aid,persist]);
+
+  const addCase=useCallback(()=>{
+    const c=mkCase('New Question');
+    const nc=[...(cases||[]),c];
+    setCases(nc);setAid(c.id);setStep('question');setDelMode(false);
+    persist(nc,c.id);
+  },[cases,persist]);
+
+  const delCase=useCallback(()=>{
+    if(!cases||cases.length<=1)return;
+    const nc=cases.filter(c=>c.id!==aid);
+    const na=nc[0].id;
+    setCases(nc);setAid(na);setStep('question');setDelMode(false);
+    persist(nc,na);
+  },[cases,aid,persist]);
+
+  const switchCase=useCallback((id)=>{
+    setAid(id);setStep('question');setDelMode(false);
+    if(cases)persist(cases,id);
+  },[cases,persist]);
+
+  if(!cases)return React.createElement('div',{className:'loading'},'LOADING...');
+
+  const active=cases.find(c=>c.id===aid);
+  const si=STEPS.findIndex(s=>s.id===step);
+  const sd=STEPS[si];
+
+  return(
+    <div className="shell">
+      <div className="side">
+        <div className="side-head">
+          <div className="wordmark">Clarity<span>.</span></div>
+          <div className="tagline">Think in chains</div>
+        </div>
+        <div className="side-list">
+          {cases.map(c=>{
+            const done=completion(c);
+            return(
+              <div key={c.id} className={`case-row${c.id===aid?' on':''}`} onClick={()=>switchCase(c.id)}>
+                <div className="case-name">{c.title||'Untitled'}</div>
+                <div className="case-pips">
+                  <div className={`pip${done.includes('q')?' q':''}`} title="Question"/>
+                  <div className={`pip${done.includes('a')?' a':''}`} title="Argument"/>
+                  <div className={`pip${done.includes('c')?' c':''}`} title="Conclusion"/>
+                  <span className="pip-label">{done.length}/3</span>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+        <div className="side-foot">
+          <button className="btn-add" onClick={addCase}>+ New question</button>
+        </div>
+      </div>
+
+      <div className="main">
+        <div className="chain">
+          {STEPS.map((s,i)=>(
+            <React.Fragment key={s.id}>
+              <div className={`step-btn${step===s.id?' active':''}`} data-s={s.key} onClick={()=>{setStep(s.id);setDelMode(false)}}>
+                <div className="step-icon">{s.icon}</div>
+                <div className="step-meta">
+                  <div className="step-name">{s.label}</div>
+                  <div className="step-num">Step {i+1}</div>
+                </div>
+              </div>
+              {i<2&&<div className="connector"/>}
+            </React.Fragment>
+          ))}
+        </div>
+
+        {active?(
+          <div className="editor">
+            <div className="editor-scroll">
+              <input
+                className="title-in"
+                value={active.title}
+                onChange={e=>update({title:e.target.value})}
+                placeholder="Name this question..."
+              />
+              <div className="meta-row">
+                <span className="meta-date">{fmt(active.created)}</span>
+                <span className="save-pill">
+                  <span className={`s-dot${saving?' blink':''}`}/>
+                  {saving?'saving...':'saved'}
+                </span>
+              </div>
+
+              <div className="step-header">
+                <div className={`step-tag ${sd.key}`}>{sd.label}</div>
+                <div className="step-hint">{sd.hint}</div>
+              </div>
+
+              <textarea
+                className="writing-area"
+                value={active[sd.id]||''}
+                onChange={e=>update({[sd.id]:e.target.value})}
+                placeholder={sd.placeholder}
+              />
+
+              {(active.question||active.argument||active.conclusion)&&(
+                <div className="chain-preview">
+                  {STEPS.map((s,i)=>(
+                    <React.Fragment key={s.id}>
+                      <div className={`preview-block ${s.key}`} onClick={()=>setStep(s.id)}>
+                        <div className="preview-label">{s.label}</div>
+                        {active[s.id].trim()
+                          ?<div className="preview-text">{active[s.id].trim().slice(0,80)}</div>
+                          :<div className="preview-text preview-empty">not yet written</div>
+                        }
+                      </div>
+                      {i<2&&<div className="preview-arrow">→</div>}
+                    </React.Fragment>
+                  ))}
+                </div>
+              )}
+
+              {delMode&&(
+                <div className="del-confirm">
+                  <div className="del-text">Delete <strong>"{active.title||'Untitled'}"</strong>? This cannot be undone.</div>
+                  <div className="del-btns">
+                    <button className="del-yes" onClick={delCase}>Yes, delete it</button>
+                    <button className="del-no" onClick={()=>setDelMode(false)}>Cancel</button>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            <div className="bot-nav">
+              <div style={{display:'flex',gap:8}}>
+                {si>0&&(
+                  <button className="btn-ghost" onClick={()=>{setStep(STEPS[si-1].id);setDelMode(false)}}>
+                    ← {STEPS[si-1].label}
+                  </button>
+                )}
+                {cases.length>1&&!delMode&&(
+                  <button className="btn-ghost" onClick={()=>setDelMode(true)} style={{color:'#5a3030',borderColor:'#2a1a1a'}}>
+                    Delete
+                  </button>
+                )}
+              </div>
+              <div style={{display:'flex',alignItems:'center',gap:12}}>
+                <span className="char-ct">{(active[sd.id]||'').length} chars</span>
+                {si<2?(
+                  <button
+                    className={`btn-step ${STEPS[si+1].key}`}
+                    onClick={()=>{setStep(STEPS[si+1].id);setDelMode(false)}}
+                  >
+                    {STEPS[si+1].label} →
+                  </button>
+                ):(
+                  <button className="btn-done" onClick={addCase}>
+                    + New question
+                  </button>
+                )}
+              </div>
+            </div>
+          </div>
+        ):(
+          <div className="splash">
+            <div className="splash-title">No question selected</div>
+            <div className="splash-sub">Pick one from the sidebar or start fresh.</div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(React.createElement(App));
+</script>
+</body>
+</html>
